@@ -464,7 +464,17 @@ function startServices() {
   envs.configure({ devRoot, ai });
   // The 4.0 developer toolkit: Git Workbench, Forge, Tasks and Toolbox all
   // resolve paths against the same development root the rest of the app uses.
-  git.configure({ root: devRoot });
+  git.configure({
+    root: devRoot,
+    identity: () => {
+      const pub = settings.get('publish') || {};
+      const prof = settings.get('profile') || {};
+      return {
+        name: prof.name || pub.authorName || 'ProGramerly User',
+        email: prof.email || pub.authorEmail || 'progamerly@localhost',
+      };
+    },
+  });
   scaffold.configure({ root: devRoot });
   tasks.configure({ root: devRoot });
   graph.configure({

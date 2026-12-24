@@ -83,6 +83,12 @@ that now governs the project is in [`../SECURITY.md`](../SECURITY.md).
 - **OCR**: `ocr:read` only reads the file the operator picked through the
   native dialog in the current session (`ocr:pick`), not an arbitrary path
   from the renderer.
+- **Fresh-machine commits**: Git Workbench commit and Forge fall back to the
+  operator profile identity (name / email from Settings, defaulting to the
+  Ionity author) when git itself has no `user.name` or `user.email`
+  configured - so the first commit works on a new machine or CI runner
+  without a global git config, and the commit is still attributed to the
+  configured operator rather than a made-up account.
 - Documented in `SECURITY.md`: isolation model, validation rules, secret
   storage (`safeStorage`), build hardening and the private disclosure process.
 

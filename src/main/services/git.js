@@ -341,7 +341,26 @@ async function commit(dir, req = {}) {
   const message = String(req.message == null ? '' : req.message).replace(/\r\n/g, '\n').trim();
   if (!message) return { ok: false, error: 'Write a commit message first.' };
   if (message.length > 20000) return { ok: false, error: 'Commit message is too long (max 20,000 characters).' };
-  const args = ['-C', g.dir, 'commit', '-m', message];
+  // A fresh machine (or CI runner) often has no git user.name / user.email.
+  // Like Forge, fall back to the operator profile configured in ProGramerly
+  // for whichever of the two git itself cannot find.
+  const identityArgs = [];
+  try {
+    const [who, mail] = await Promise.all([
+      git(['-C', g.dir, 'config', 'user.name']),
+      git(['-C', g.dir, 'config', 'user.email']),
+    ]);
+    const hasName = who.code === 0 && clean(who.stdout);
+    const hasMail = mail.code === 0 && clean(mail.stdout);
+    if (!hasName || !hasMail) {
+      const fallback = typeof ctx.identity === 'function' ? ctx.identity() : null;
+      if (fallback && fallback.name && fallback.email) {
+        if (!hasName) identityArgs.push('-c', `user.name=${String(fallback.name).replace(/[\r\n]/g, ' ').slice(0, 120)}`);
+        if (!hasMail) identityArgs.push('-c', `user.email=${String(fallback.email).replace(/[\r\n<>]/g, '').slice(0, 160)}`);
+      }
+    }
+  } catch { /* fall through to git's own error message */ }
+  const args = ['-C', g.dir, ...identityArgs, 'commit', '-m', message];
   if (req.amend) args.push('--amend');
   if (req.signoff) args.push('--signoff');
   const r = await git(args, { timeoutMs: 120000, maxBuffer: 2 * 1024 * 1024 });
