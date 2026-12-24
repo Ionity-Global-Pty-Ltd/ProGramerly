@@ -50,6 +50,10 @@ const system = require('./services/system');
 const envs = require('./services/envs');
 const graph = require('./services/graph');
 const predict = require('./services/predict');
+const git = require('./services/git');
+const scaffold = require('./services/scaffold');
+const tasks = require('./services/tasks');
+const devtools = require('./services/devtools');
 const tray = require('./tray');
 const assistant = require('./services/assistant');
 
@@ -390,6 +394,11 @@ function startServices() {
   // machine through the same services; nothing here is a stand-in.
   system.configure({ userData: () => app.getPath('userData'), isElevated });
   envs.configure({ devRoot, ai });
+  // The 4.0 developer toolkit: Git Workbench, Forge, Tasks and Toolbox all
+  // resolve paths against the same development root the rest of the app uses.
+  git.configure({ root: devRoot });
+  scaffold.configure({ root: devRoot });
+  tasks.configure({ root: devRoot });
   graph.configure({
     devRoot,
     catalogPath: () => CATALOG_PATH,
@@ -1008,6 +1017,109 @@ ipcMain.handle('proj:scan', () => projects.scan(settings.get('devRoot') || devRo
 ipcMain.handle('proj:fetch', (_e, dir) => projects.fetch(dir, projLog));
 ipcMain.handle('proj:fetchAll', () => projects.fetchAll(settings.get('devRoot') || devRoot(), projLog));
 ipcMain.handle('proj:openEditor', (_e, dir) => projects.openInEditor(dir));
+
+/* --- Git Workbench (4.0) -------------------------------------------------- */
+/* Every operation resolves the repository itself inside the service: the
+   renderer's path is only ever a hint, checked to be inside the dev root and
+   a real git worktree before a single git command runs. */
+function gitLog(text, level) {
+  if (logStream) logStream.write(`${new Date().toISOString()} [git] ${text}\n`);
+  emit('git:log', { text, level: level || 'info', ts: Date.now() });
+}
+ipcMain.handle('git:repos', () => projects.scan(devRoot()));
+ipcMain.handle('git:status', (_e, dir) => git.status(dir));
+ipcMain.handle('git:diff', (_e, req = {}) => git.diff(req.dir, req));
+ipcMain.handle('git:file', (_e, req = {}) => git.fileContent(req.dir, req));
+ipcMain.handle('git:stage', async (_e, req = {}) => {
+  const r = await git.stage(req.dir, req.files);
+  gitLog(r.ok ? `staged ${r.staged.length} file(s)` : `stage failed: ${r.error}`, r.ok ? 'info' : 'warn');
+  return r;
+});
+ipcMain.handle('git:stageAll', (_e, dir) => git.stageAll(dir));
+ipcMain.handle('git:unstage', async (_e, req = {}) => {
+  const r = await git.unstage(req.dir, req.files);
+  gitLog(r.ok ? `unstaged ${r.unstaged.length} file(s)` : `unstage failed: ${r.error}`, r.ok ? 'info' : 'warn');
+  return r;
+});
+ipcMain.handle('git:discard', async (_e, req = {}) => {
+  const r = await git.discard(req.dir, req.files);
+  gitLog(r.ok ? `discarded changes in ${r.discarded.length} file(s)` : `discard: ${r.error}`, r.ok ? 'info' : 'warn');
+  return r;
+});
+ipcMain.handle('git:commit', async (_e, req = {}) => {
+  const r = await git.commit(req.dir, req);
+  gitLog(r.ok ? `commit ${r.commit ? r.commit.short : 'ok'}: ${String(req.message || '').split('\n')[0].slice(0, 80)}` : `commit failed: ${r.error}`, r.ok ? 'ok' : 'warn');
+  return r;
+});
+ipcMain.handle('git:branches', (_e, dir) => git.branches(dir));
+ipcMain.handle('git:checkout', async (_e, req = {}) => {
+  const r = await git.checkout(req.dir, req);
+  gitLog(r.ok ? `switched to ${r.branch}` : `checkout failed: ${r.error}`, r.ok ? 'info' : 'warn');
+  return r;
+});
+ipcMain.handle('git:fetch', (_e, dir) => git.fetch(dir));
+ipcMain.handle('git:pull', (_e, dir) => git.pull(dir));
+ipcMain.handle('git:push', (_e, dir) => git.push(dir));
+ipcMain.handle('git:log', (_e, req = {}) => git.log(req.dir, req));
+ipcMain.handle('git:show', (_e, req = {}) => git.show(req.dir, req.hash));
+ipcMain.handle('git:stash', (_e, req = {}) => git.stash(req.dir, req));
+ipcMain.handle('git:remotes', (_e, dir) => git.remotes(dir));
+ipcMain.handle('git:identity', (_e, dir) => git.identity(dir));
+ipcMain.handle('git:init', async (_e, req = {}) => {
+  const folder = git.safeFolderName(req && req.name);
+  if (!folder) return { ok: false, error: 'Give the repository a simple folder name (letters, digits, . _ -).' };
+  const r = await git.initRepo(path.join(git.root(), folder));
+  gitLog(r.ok ? `initialised repository ${r.dir}` : `init failed: ${r.error}`, r.ok ? 'ok' : 'warn');
+  return r;
+});
+ipcMain.handle('git:clone', async (_e, req = {}) => {
+  const r = await git.cloneRepo(req && req.url, req && req.name);
+  gitLog(r.ok ? `cloned into ${r.dir}` : `clone failed: ${r.error}`, r.ok ? 'ok' : 'warn');
+  return r;
+});
+
+/* --- Forge: new project from a template (4.0) ----------------------------- */
+ipcMain.handle('forge:templates', () => scaffold.list());
+ipcMain.handle('forge:create', async (_e, raw = {}) => {
+  const prof = settings.get('profile') || {};
+  const pub = settings.get('publish') || {};
+  const spec = {
+    template: String(raw.template || ''),
+    name: String(raw.name || ''),
+    description: String(raw.description || ''),
+    license: raw.license === 'MIT' ? 'MIT' : '',
+    gitInit: raw.gitInit !== false,
+    initialCommit: raw.initialCommit !== false,
+    install: Boolean(raw.install),
+    author: String(raw.author || prof.name || pub.authorName || '').trim(),
+    authorEmail: String(raw.authorEmail || prof.email || pub.authorEmail || '').trim(),
+    root: git.root(),
+  };
+  const lines = [];
+  const forgeLog = (text, level = 'info') => {
+    const row = { text: String(text), level, ts: Date.now() };
+    lines.push(row);
+    if (logStream) logStream.write(`${new Date().toISOString()} [forge] ${row.text}\n`);
+    emit('forge:log', row);
+  };
+  try {
+    const res = await scaffold.create(spec, forgeLog);
+    if (res && res.ok) forgeLog(`Done - ${res.dir}`, 'ok');
+    return { ...res, log: lines };
+  } catch (err) {
+    forgeLog(`Forge failed: ${err.message}`, 'err');
+    return { ok: false, error: err.message, log: lines };
+  }
+});
+
+/* --- Tasks: run the project's own scripts (4.0) --------------------------- */
+ipcMain.handle('tasks:discover', (_e, dir) => tasks.discoverWithTools(dir || devRoot()));
+ipcMain.handle('tasks:run', (_e, req = {}) => tasks.start({ dir: req.dir, taskId: req.taskId }, (packet) => emit(packet.type, packet)));
+ipcMain.handle('tasks:stop', (_e, runId) => tasks.stop(runId));
+ipcMain.handle('tasks:active', () => tasks.activeRun());
+
+/* --- Toolbox: offline developer utilities (4.0) --------------------------- */
+ipcMain.handle('devtools:run', (_e, req = {}) => devtools.run(req && req.tool, (req && req.input) || {}));
 
 /* --- terminals ----------------------------------------------------------- */
 ipcMain.handle('term:list', () => terminals.list());

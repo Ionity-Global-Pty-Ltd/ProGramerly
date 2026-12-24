@@ -126,6 +126,55 @@ contextBridge.exposeInMainWorld('programerly', {
   projFetchAll: () => ipcRenderer.invoke('proj:fetchAll'),
   projOpenEditor: (dir) => ipcRenderer.invoke('proj:openEditor', dir),
 
+  /* ------------------------------------------------- Git Workbench (4.0) */
+  git: {
+    repos: () => ipcRenderer.invoke('git:repos'),
+    status: (dir) => ipcRenderer.invoke('git:status', dir),
+    diff: (req) => ipcRenderer.invoke('git:diff', req),
+    file: (req) => ipcRenderer.invoke('git:file', req),
+    stage: (req) => ipcRenderer.invoke('git:stage', req),
+    stageAll: (dir) => ipcRenderer.invoke('git:stageAll', dir),
+    unstage: (req) => ipcRenderer.invoke('git:unstage', req),
+    discard: (req) => ipcRenderer.invoke('git:discard', req),
+    commit: (req) => ipcRenderer.invoke('git:commit', req),
+    branches: (dir) => ipcRenderer.invoke('git:branches', dir),
+    checkout: (req) => ipcRenderer.invoke('git:checkout', req),
+    fetch: (dir) => ipcRenderer.invoke('git:fetch', dir),
+    pull: (dir) => ipcRenderer.invoke('git:pull', dir),
+    push: (dir) => ipcRenderer.invoke('git:push', dir),
+    log: (req) => ipcRenderer.invoke('git:log', req),
+    show: (req) => ipcRenderer.invoke('git:show', req),
+    stash: (req) => ipcRenderer.invoke('git:stash', req),
+    remotes: (dir) => ipcRenderer.invoke('git:remotes', dir),
+    identity: (dir) => ipcRenderer.invoke('git:identity', dir),
+    init: (req) => ipcRenderer.invoke('git:init', req),
+    clone: (req) => ipcRenderer.invoke('git:clone', req),
+    onLog: (cb) => on('git:log', cb),
+  },
+
+  /* ------------------------------------------------------ Forge (4.0) */
+  forge: {
+    templates: () => ipcRenderer.invoke('forge:templates'),
+    create: (spec) => ipcRenderer.invoke('forge:create', spec),
+    onLog: (cb) => on('forge:log', cb),
+  },
+
+  /* ------------------------------------------------------ Tasks (4.0) */
+  tasks: {
+    discover: (dir) => ipcRenderer.invoke('tasks:discover', dir),
+    run: (req) => ipcRenderer.invoke('tasks:run', req),
+    stop: (runId) => ipcRenderer.invoke('tasks:stop', runId),
+    active: () => ipcRenderer.invoke('tasks:active'),
+    onStart: (cb) => on('task:start', cb),
+    onLog: (cb) => on('task:log', cb),
+    onDone: (cb) => on('task:done', cb),
+  },
+
+  /* ---------------------------------------------------- Toolbox (4.0) */
+  devtools: {
+    run: (tool, input) => ipcRenderer.invoke('devtools:run', { tool, input }),
+  },
+
   /* ----------------------------------------------------------- terminals */
   termList: () => ipcRenderer.invoke('term:list'),
   termOpen: (id, extra) => ipcRenderer.invoke('term:open', { id, extra }),

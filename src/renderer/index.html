@@ -7,6 +7,7 @@
   <title>ProGramerly - Basic Coding Software for All</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="aios.css" />
+  <link rel="stylesheet" href="kit.css" />
 </head>
 <body class="aios">
   <div id="field" aria-hidden="true"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
@@ -32,7 +33,7 @@
   <div id="shell">
     <header id="topbar">
       <div class="tb-side">
-        <span class="tb-brand"><img src="assets/logo.png" alt="" /><b>ProGramerly</b><span id="appVersion">v3.9.1</span></span>
+        <span class="tb-brand"><img src="assets/logo.png" alt="" /><b>ProGramerly</b><span id="appVersion">v4.0.0</span></span>
         <span class="tb-divider"></span>
         <span id="clock">--:--</span>
         <span id="date">Local time</span>
@@ -128,6 +129,10 @@
         <button class="dock-btn" data-app="envs"><span class="tip">Environments</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg></button>
         <button class="dock-btn" data-app="system"><span class="tip">System</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M7 9h4M7 12h7"/></svg></button>
         <button class="dock-btn" data-app="projects"><span class="tip">Projects</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v12"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg></button>
+        <button class="dock-btn" data-app="git" title="Git Workbench (Ctrl+P)"><span class="tip">Git Workbench</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M8.5 6H14a4 4 0 0 1 0 8H8.5"/></svg></button>
+        <button class="dock-btn" data-app="forge" title="Forge - new project"><span class="tip">Forge</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/><path d="M12 3v5M9.5 5.5h5"/></svg></button>
+        <button class="dock-btn" data-app="tasks" title="Tasks - run project scripts"><span class="tip">Tasks</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9h6M8 13h6M8 17h3"/><path d="M16 8l4 2.5-4 2.5z"/></svg></button>
+        <button class="dock-btn" data-app="toolbox" title="Toolbox - developer utilities"><span class="tip">Toolbox</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg></button>
         <button class="dock-btn" data-app="monitor"><span class="tip">Monitor</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></button>
         <button class="dock-btn" data-app="network"><span class="tip">Network</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></button>
         <button class="dock-btn" data-app="hardware"><span class="tip">Hardware</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg></button>
@@ -487,12 +492,13 @@
       <div class="cardhead">
         <h3>Projects</h3>
         <div class="cardactions">
+          <button class="btn ghost" id="projForgeBtn" title="Create a new project from a template">New project</button>
           <button class="btn ghost" id="projFolderBtn">Dev folder</button>
           <button class="btn ghost" id="projFetchAllBtn">Fetch all</button>
           <button class="btn" id="projScanBtn">Rescan</button>
         </div>
       </div>
-      <p class="cardnote">Every git repository under the dev folder. Read-only apart from <b>Fetch</b>.</p>
+      <p class="cardnote">Every git repository under the dev folder. <b>Git</b> opens the full workbench (stage, commit, diff, branches, push); <b>Tasks</b> runs its scripts; <b>Fetch</b> only updates remote refs.</p>
       <div class="docsummary" id="projSummary" hidden></div>
       <div id="projList" class="projlist"><p class="empty">Not scanned yet.</p></div>
     </section>

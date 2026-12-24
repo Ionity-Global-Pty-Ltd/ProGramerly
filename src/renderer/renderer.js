@@ -1082,6 +1082,8 @@ function paintProjects(res) {
         <small class="path">${esc(r.dir)}</small>
       </div>
       <div class="acts">
+        <button class="btn ghost" data-git="${esc(r.dir)}" title="Open in Git Workbench">Git</button>
+        <button class="btn ghost" data-tasks="${esc(r.dir)}" title="Run a task in this project">Tasks</button>
         <button class="btn ghost" data-open="${esc(r.dir)}" title="Open the folder">Folder</button>
         <button class="btn ghost" data-code="${esc(r.dir)}" title="Open in VS Code">Code</button>
         <button class="btn ghost" data-fetch="${esc(r.dir)}" title="git fetch --all --prune">Fetch</button>
@@ -1089,6 +1091,12 @@ function paintProjects(res) {
     </div>`;
   }).join('');
 
+  list.querySelectorAll('[data-git]').forEach((b) => b.addEventListener('click', () => {
+    if (window.PGShell) window.PGShell.openApp('git', { focus: b.dataset.git });
+  }));
+  list.querySelectorAll('[data-tasks]').forEach((b) => b.addEventListener('click', () => {
+    if (window.PGShell) window.PGShell.openApp('tasks', { focus: b.dataset.tasks });
+  }));
   list.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => api.openPath(b.dataset.open)));
   list.querySelectorAll('[data-code]').forEach((b) => b.addEventListener('click', async () => {
     const r = await api.projOpenEditor(b.dataset.code);
@@ -1108,6 +1116,7 @@ async function loadProjects() {
 }
 
 $('projScanBtn').addEventListener('click', loadProjects);
+$('projForgeBtn').addEventListener('click', () => { if (window.PGShell) window.PGShell.openApp('forge'); });
 $('projFolderBtn').addEventListener('click', () => api.openDevRoot());
 $('projClearBtn').addEventListener('click', () => { $('projConsole').innerHTML = ''; });
 $('projFetchAllBtn').addEventListener('click', async () => {
@@ -2048,7 +2057,7 @@ window.addEventListener('resize', () => { if (activeTab === 'monitor') drawNetCh
   // apps.js (DOME, fans, reading), relations.js (the graph) and manage.js
   // (environments, system) each register their surfaces on window.PGApps;
   // the shell loads once all three have settled, loaded or not.
-  const SURFACES = ['apps.js', 'relations.js', 'manage.js', 'predict.js'];
+  const SURFACES = ['apps.js', 'relations.js', 'manage.js', 'predict.js', 'gitbench.js', 'forge.js', 'runner-ui.js', 'toolbox.js'];
   let pendingSurfaces = SURFACES.length;
   const afterApps = () => { if (--pendingSurfaces === 0) document.body.appendChild(shell); };
   const surfaceScripts = SURFACES.map((src) => {

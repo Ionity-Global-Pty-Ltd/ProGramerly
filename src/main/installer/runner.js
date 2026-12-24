@@ -93,7 +93,7 @@ function hydratePath() {
  * @returns {Promise<{code:number, timedOut:boolean, output:string}>}
  */
 function run(cmd, opts = {}) {
-  const { onLine = () => {}, timeoutMs = 45 * 60 * 1000, env, cwd } = opts;
+  const { onLine = () => {}, onSpawn = () => {}, timeoutMs = 45 * 60 * 1000, env, cwd } = opts;
   const { file, args } = shellFor(cmd);
 
   return new Promise((resolve) => {
@@ -119,6 +119,7 @@ function run(cmd, opts = {}) {
       return;
     }
     live.add(child);
+    try { onSpawn(child); } catch { /* the caller's hook must never break a run */ }
 
     const timer = setTimeout(() => {
       timedOut = true;

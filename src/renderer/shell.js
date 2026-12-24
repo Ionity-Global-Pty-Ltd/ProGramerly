@@ -38,6 +38,10 @@
     envs: SVG('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>'),
     system: SVG('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M7 9h4M7 12h7"/>'),
     predict: SVG('<path d="M12 3l7 4v10l-7 4-7-4V7z"/><path d="M12 3v18M5 7l7 4 7-4"/>'),
+    git: SVG('<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M8.5 6H14a4 4 0 0 1 0 8H8.5"/>'),
+    forge: SVG('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/><path d="M12 3v5M9.5 5.5h5"/>'),
+    tasks: SVG('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9h6M8 13h6M8 17h3"/><path d="M16 8l4 2.5-4 2.5z"/>'),
+    toolbox: SVG('<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>'),
   };
   /* The Ionity icon set (icons.js) replaces the line glyphs wherever it loaded:
      tiles, dock and window heads all draw from the same three-layer icons. */
@@ -54,6 +58,11 @@
     software: { name: 'Software', sub: 'Provision a complete toolchain', view: 'softwareApp', tab: 'software', hue: '#2f7ff0', scope: 'toolchain', desc: 'Tick. Install. Done - one elevated run.' },
     ai: { name: 'AEDi · Assistant', sub: 'Local Ollama or Claude - both off until you choose', view: 'aiView', tab: 'ai', hue: '#00c8f0', scope: 'intelligence', desc: 'Providers, models, chat, GPU. You choose what leaves the machine.' },
     projects: { name: 'Projects', sub: 'Git state across every workspace', view: 'projectsView', tab: 'projects', hue: '#8b7cf5', scope: 'repos', desc: 'Every repo under the dev root, live.' },
+    // The 4.0 developer toolkit: the inner loop after provisioning.
+    git: { name: 'Git Workbench', sub: 'Status - diff - commit - branches - history - stash', builtin: 'git', hue: '#f0a03c', scope: 'repos', desc: 'Stage, commit, branch, pull, push and review diffs.' },
+    forge: { name: 'Forge', sub: 'New project from a curated template', builtin: 'forge', hue: '#bdd631', scope: 'toolchain', desc: 'Scaffold, git init and first commit in one step.' },
+    tasks: { name: 'Tasks', sub: 'Run project scripts, builds, tests and stacks', builtin: 'tasks', hue: '#3d8f63', scope: 'toolchain', desc: 'Discover and run the tasks a project already defines.' },
+    toolbox: { name: 'Toolbox', sub: 'JSON - Base64 - Hash - JWT - Regex - Diff - Colour', builtin: 'toolbox', hue: '#8b7cf5', scope: 'toolchain', desc: 'Everyday developer utilities, offline.' },
     monitor: { name: 'Monitor', sub: 'Telemetry, disks and network history', view: 'monitorView', tab: 'monitor', hue: '#bdd631', scope: 'all', desc: 'CPU, memory, drives, network - live.' },
     network: { name: 'Network', sub: 'Sweep, throughput and official links', view: 'networkView', tab: 'network', hue: '#2f7ff0', scope: 'services-ports', desc: 'Regions, speed test, link registry.' },
     hardware: { name: 'Hardware', sub: 'Sensors, cooling, RGB and memory', view: 'hardwareView', tab: 'hardware', hue: '#f0a03c', scope: 'hardware', desc: 'Sensors, fans, RGB and RAM.' },
@@ -74,7 +83,7 @@
     mcp: { name: 'MCP audit', sub: 'Internal side tool · maintainers', tool: 'mcp-audit', launch: true, side: true, hue: '#8b7cf5', desc: 'Internal. Asks before it runs.' },
     about: { name: 'About ProGramerly', sub: 'Ionity (Pty) Ltd · AEDI', about: true, hue: '#00c8f0', desc: '' },
   };
-  const TILE_ORDER = ['dome', 'relations', 'ai', 'predict', 'envs', 'system', 'software', 'reading', 'projects', 'fans', 'cic', 'monitor'];
+  const TILE_ORDER = ['git', 'forge', 'tasks', 'toolbox', 'dome', 'relations', 'ai', 'predict', 'envs', 'system', 'software', 'projects', 'monitor', 'reading', 'fans', 'cic'];
 
   /* One hue per stratum. The dome, its legend and every segment icon carry it,
      so the deck reads as five subjects rather than five grey rings. */
@@ -1003,6 +1012,93 @@
     setInterval(tick, 1500);
   }
 
+  /* -------------------------------------------------------- palette (4.0) */
+  /* Ctrl/Cmd+P opens a quick switcher over every workspace and the key
+     actions. Ctrl/Cmd+K keeps its original job - focusing the ask box. */
+  let paletteEl = null;
+  let paletteIdx = 0;
+  let paletteRows = [];
+  let paletteOpen = false;
+
+  function paletteCommands() {
+    const cmds = Object.entries(APPS).filter(([, a]) => !a.side && !a.about).map(([id, a]) => ({
+      id: `app:${id}`, label: a.name, sub: a.sub || a.desc || '', group: 'Workspaces', icon: GLYPH[id] || '', run: () => openApp(id),
+    }));
+    cmds.push(
+      { id: 'act:forge', label: 'New project', sub: 'Open Forge and scaffold from a template', group: 'Actions', icon: GLYPH.forge, run: () => openApp('forge') },
+      { id: 'act:git', label: 'Open Git Workbench', sub: 'Stage, commit, branch, push', group: 'Actions', icon: GLYPH.git, run: () => openApp('git') },
+      { id: 'act:tasks', label: 'Run a project task', sub: 'package scripts, make, cargo, go, compose', group: 'Actions', icon: GLYPH.tasks, run: () => openApp('tasks') },
+      { id: 'act:toolbox', label: 'Open Toolbox', sub: 'JSON, Base64, Hash, JWT, Regex, Diff, Colour', group: 'Actions', icon: GLYPH.toolbox, run: () => openApp('toolbox') },
+      { id: 'act:devroot', label: 'Open the dev folder', sub: 'File manager', group: 'Actions', icon: GLYPH.projects, run: () => api.openDevRoot() },
+      { id: 'act:update', label: 'Check for updates', sub: 'GitHub Releases', group: 'Actions', icon: GLYPH.updates, run: () => api.checkUpdate() },
+      { id: 'act:ask', label: 'Ask AEDi', sub: 'Focus the ask box (Ctrl+K)', group: 'Actions', icon: GLYPH.ai, run: () => { closeApp(); $('ask-input').focus(); $('ask-input').select(); } },
+    );
+    return cmds;
+  }
+
+  function highlightPalette() {
+    if (!paletteEl) return;
+    paletteEl.querySelectorAll('.cmdk-row').forEach((b) => b.classList.toggle('on', Number(b.dataset.i) === paletteIdx));
+    const on = paletteEl.querySelector('.cmdk-row.on');
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+  }
+
+  function paintPalette() {
+    if (!paletteEl) return;
+    const input = paletteEl.querySelector('#cmdkInput');
+    const list = paletteEl.querySelector('#cmdkList');
+    const q = (input.value || '').trim().toLowerCase();
+    const tokens = q.split(/\s+/).filter(Boolean);
+    paletteRows = paletteCommands().filter((c) => {
+      const hay = `${c.label} ${c.sub} ${c.group} ${c.id}`.toLowerCase();
+      return tokens.every((t) => hay.includes(t));
+    }).slice(0, 12);
+    if (paletteIdx >= paletteRows.length) paletteIdx = 0;
+    if (!paletteRows.length) { list.innerHTML = '<div class="cmdk-empty">Nothing matches that. Try "git", "python", "json" or "task".</div>'; return; }
+    list.innerHTML = paletteRows.map((c, i) => `<button class="cmdk-row${i === paletteIdx ? ' on' : ''}" data-i="${i}"><span class="cmdk-ico">${c.icon}</span><span class="cmdk-txt"><b>${safe(c.label)}</b><small>${safe(c.sub)}</small></span><span class="cmdk-grp">${safe(c.group)}</span></button>`).join('');
+    list.querySelectorAll('.cmdk-row').forEach((b) => {
+      b.addEventListener('mousemove', () => { const i = Number(b.dataset.i); if (i !== paletteIdx) { paletteIdx = i; highlightPalette(); } });
+      b.addEventListener('click', () => runPalette(Number(b.dataset.i)));
+    });
+  }
+
+  function runPalette(i) {
+    const row = paletteRows[i]; if (!row) return;
+    closePalette();
+    setTimeout(() => { try { row.run(); } catch (err) { toast(err.message || String(err), 'bad'); } }, 0);
+  }
+
+  function openPalette() {
+    if (!paletteEl) {
+      paletteEl = document.createElement('div');
+      paletteEl.id = 'cmdk'; paletteEl.className = 'cmdk'; paletteEl.hidden = true;
+      paletteEl.innerHTML = '<div class="cmdk-card" role="dialog" aria-modal="true" aria-label="Command palette"><div class="cmdk-head">' + GLYPH.toolbox + '<input id="cmdkInput" type="text" placeholder="Jump to a workspace or action - try git, forge, tasks, toolbox, json" autocomplete="off" spellcheck="false" /><kbd>Ctrl+P</kbd></div><div class="cmdk-list" id="cmdkList"></div><div class="cmdk-foot"><span><kbd>&uarr;</kbd><kbd>&darr;</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div></div>';
+      document.body.appendChild(paletteEl);
+      const input = paletteEl.querySelector('#cmdkInput');
+      input.addEventListener('input', () => { paletteIdx = 0; paintPalette(); });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); if (paletteRows.length) { paletteIdx = (paletteIdx + 1) % paletteRows.length; highlightPalette(); } }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); if (paletteRows.length) { paletteIdx = (paletteIdx - 1 + paletteRows.length) % paletteRows.length; highlightPalette(); } }
+        else if (e.key === 'Enter') { e.preventDefault(); runPalette(paletteIdx); }
+        else if (e.key === 'Escape') { e.preventDefault(); closePalette(); }
+        e.stopPropagation();
+      });
+      paletteEl.addEventListener('mousedown', (e) => { if (e.target === paletteEl) closePalette(); });
+    }
+    paletteEl.hidden = false;
+    paletteOpen = true;
+    const input = paletteEl.querySelector('#cmdkInput');
+    input.value = ''; paletteIdx = 0;
+    paintPalette();
+    requestAnimationFrame(() => { paletteEl.classList.add('on'); input.focus(); });
+  }
+
+  function closePalette() {
+    if (!paletteEl) return;
+    paletteEl.classList.remove('on'); paletteEl.hidden = true; paletteOpen = false;
+  }
+  function togglePalette() { if (paletteOpen) closePalette(); else openPalette(); }
+
   function bind() {
     dressDock();
     flow();
@@ -1044,6 +1140,8 @@
     $('pm-quit').addEventListener('click', () => api.quit());
 
     window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'p') { e.preventDefault(); togglePalette(); return; }
+      if (paletteOpen && e.key === 'Escape') { e.preventDefault(); closePalette(); return; }
       if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setKiosk(!shellSettings.kioskMode); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); closeApp(); $('ask-input').focus(); $('ask-input').select(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key === '/') { e.preventDefault(); runBrief(); return; }
@@ -1106,6 +1204,10 @@
     paintOptions();
     refreshDome().then(() => { paintOptions(); scheduleDome(); });
   }
+
+  /* Other renderer modules (the Projects view, the toolkit surfaces) open
+     workspaces through this one handle instead of reaching into this IIFE. */
+  window.PGShell = { openApp, closeApp, openPalette, closePalette };
 
   const coreBoot = boot;
   boot = async function bootWithShell() {

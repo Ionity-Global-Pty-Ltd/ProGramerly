@@ -1,8 +1,8 @@
 {
   "name": "programerly",
   "productName": "ProGramerly",
-  "version": "3.9.1",
-  "description": "ProGramerly - Basic Coding Software for All. One free desktop app with an optional AI assistant (local Ollama or Claude, both off until you turn one on) that provisions a complete development environment on Windows, macOS and Linux, elevates once so nothing prompts again, diagnoses and repairs the machine it runs on, manages local LLMs and Python environments, opens any installed shell, reads sensors and drives RGB through the OpenRGB SDK, launches the bundled Ionity utilities from a Command Center with every executable SHA-256 pinned, and - for its own maintainers - pushes itself to GitHub and cuts its own release.",
+  "version": "4.0.0",
+  "description": "ProGramerly - Basic Coding Software for All. One free desktop app with an optional AI assistant (local Ollama or Claude, both off until you turn one on) that provisions a complete development environment on Windows, macOS and Linux and then hands you the developer toolkit: a full Git Workbench (stage, diff, commit, branches, history, stash, push/pull), Forge (14 offline project templates with git init), Tasks (runs package scripts, Make, Cargo, Go, compose and project tasks with streamed output), a Toolbox of eleven everyday offline utilities (JSON, Base64, URL, Hash, UUID, JWT, Timestamp, Case, Diff, Regex, Colour), and a Ctrl+P command palette - alongside the system doctor, sync, tray, environments, terminals, sensors, RGB, bundled SHA-256-pinned Ionity utilities and self-publishing release pipeline.",
   "main": "src/main/main.js",
   "author": {
     "name": "Johan Wilhelm van Antwerp",
@@ -28,9 +28,10 @@
     "pack": "electron-builder --dir",
     "start:min": "electron . --minimised",
     "lint:syntax": "node scripts/syntax-check.js",
-    "check:ui": "node scripts/ui-check-350.js && node scripts/ui-check-360.js && node scripts/ui-check-370.js && node scripts/ui-check-390.js",
+    "check:ui": "node scripts/ui-check-350.js && node scripts/ui-check-360.js && node scripts/ui-check-370.js && node scripts/ui-check-390.js && node scripts/ui-check-400.js",
     "test:predict": "node scripts/test-predict.js",
-    "test": "node scripts/test-390.js && node scripts/test-engine.js && node scripts/test-predict.js",
+    "test:toolkit": "node scripts/test-toolkit.js",
+    "test": "node scripts/test-390.js && node scripts/test-engine.js && node scripts/test-predict.js && node scripts/test-toolkit.js",
     "install:mac": "bash scripts/install-mac.sh"
   },
   "devDependencies": {

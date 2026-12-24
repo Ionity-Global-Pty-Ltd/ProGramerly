@@ -20,7 +20,10 @@ _Antwerp Designs | Ionity (Pty) Ltd | AEDI — Building Tomorrow, Today._
 
 ---
 
-## New in 3.9.0
+## New in 4.0.0 - the complete developer toolkit
+
+3.x provisioned the machine. **4.0 is the inner loop** - four new workspaces,
+a command palette, and a deck that fits them all.
 
 **Install in one line**
 
@@ -35,12 +38,17 @@ Windows and Linux: grab the installer for your system from
 
 | | |
 | --- | --- |
-| **A Mac build that works** | The `.app` is ad-hoc signed after packing, so it opens on Apple Silicon instead of "is damaged". One native password dialog per install run feeds every `sudo`, Homebrew bootstrap and cask through `SUDO_ASKPASS`. Homebrew, VS Code's CLI and user bins are on PATH even when the app is opened from Finder. A Mac menu bar with ⌘, for Settings, room for the traffic lights, and Doctor checks for `brew shellenv` and Rosetta. CI unpacks and launches each Mac build before it ships. |
-| **AEDi assistant - local or Claude, both off** | AEDi → Providers: turn on **Local AI** (Ollama, nothing leaves the machine) and/or **Claude** with your own Anthropic API key (stored encrypted with the OS keychain; prompts go to Anthropic and the app says so). A fresh install runs no model, no launch brief, and no profile ticks Ollama. |
-| **AI that does work** | **Suggest with AEDi** on the Software list turns "Flutter apps with a Firebase backend" into ticked catalog items (only real ids, only ones that apply to your OS). **Explain failures** reads the log of every failed item after a run. **Explain with AEDi** in Doctor ranks what matters in the scan. |
-| **Neater** | The Software header sits on one inset with all five profiles on one row; loose screenshots and old build notes moved to `docs/archive/`. |
+| **Git Workbench** | A real git client for every repository under the dev folder: status, staged / unstaged lists, coloured diffs, stage / unstage / discard, commit (amend, sign-off), branches (switch, remote tracking, create), fetch, pull (`--ff-only`), push (never force), history with commit patches, stash push / pop / apply / drop, new repo and clone. Every git call is `execFile` with an argument array - no shell - and every path is checked against the dev root. |
+| **Forge** | Start a project from 14 curated templates - Node CLI, TypeScript Node, Express API, Vite + React + TS, Next.js, Electron, VS Code extension, static web, Python CLI, FastAPI, Flask, Go, Rust, C++/CMake. Files, `git init -b main`, first commit and (opt-in) `npm install`, all offline. |
+| **Tasks** | Discover and run what a project already defines: `package.json` scripts (pnpm / yarn / bun / npm), Makefile targets, Cargo, Go, Docker compose and `programerly.tasks.json`. Output streams line by line; Stop ends the whole process tree. The renderer only sends a task id. |
+| **Toolbox** | Eleven everyday utilities, computed on this machine: JSON (error line + column), Base64, URL, Hash (SHA-256 / 512, SHA-1, MD5, SHA3), UUID v4 + tokens, JWT decode (signature never verified, and it says so), Timestamp, Case, line Diff, Regex (worker thread + timeout) and WCAG Colour contrast. |
+| **Command palette** | **Ctrl/Cmd+P** jumps to any workspace or action - type "git", "forge", "json", "new project". Ctrl/Cmd+K still focuses the ask box. |
+| **Fits the deck** | Compact tiles fit all sixteen workspaces in four rows at 1224x824 and larger with no clipping or scrollbar (single-line tiles on shorter windows); the dock steps down so the icons stay on one row clear of the build chip and the Ionity mark. Projects rows gain **Git** and **Tasks** buttons. |
 
-Release notes: [`docs/RELEASE-3.9.0.md`](docs/RELEASE-3.9.0.md).
+Full notes: [`docs/RELEASE-4.0.0.md`](docs/RELEASE-4.0.0.md) - plan and audit:
+[`docs/TOOLKIT-4.0-PLAN.md`](docs/TOOLKIT-4.0-PLAN.md) - earlier:
+[`docs/RELEASE-3.9.0.md`](docs/RELEASE-3.9.0.md) and
+[`docs/RELEASE-3.9.1.md`](docs/RELEASE-3.9.1.md).
 
 ---
 
@@ -86,6 +94,70 @@ Then it stays. Four things run after the install is finished:
 Every item is individually toggleable regardless of profile, and dependencies
 are pulled in automatically — tick *MCP servers* and Node and Python arrive
 with it.
+
+---
+
+## The developer toolkit - 4.0.0
+
+After provisioning, the daily loop stays inside ProGramerly. Open any of the
+four from the dock, the first row of deck tiles, **Ctrl/Cmd+P**, or from a
+Projects row.
+
+### Git Workbench
+
+- **Repositories**: every git repo under the dev folder (two levels deep), with a filter box; **New repo** and **Clone** (`https://`, `ssh://`, `git@` only).
+- **Status**: branch select (local + remote), upstream / ahead / behind, merge / rebase state, staged and unstaged lists with `M A D R C U ?` badges.
+- **Diffs**: click any file - unified diff for the working tree or the index; untracked files render as new files. Stage / unstage / discard per file, or all at once.
+- **Commit**: message box (`Ctrl+Enter`), amend, sign-off; hooks run as normal.
+- **Remote**: Fetch (`--all --prune`), Pull (`--ff-only`; explains divergence), Push (first push sets upstream; never force).
+- **Branches**: switch, check out a remote branch as a tracking branch, create a new branch.
+- **History**: last 40 commits with refs; open one for its full patch.
+- **Stash**: push tracked + untracked changes with a message; pop, apply or drop.
+- **Guardrails**: repo must resolve inside the dev root and be a git worktree; file paths are repo-relative and refused on traversal; branch names pass `git check-ref-format --branch`; commit hashes must be hex. No shell is ever involved.
+
+### Forge - new project
+
+| Template | Stack | Template | Stack |
+| --- | --- | --- | --- |
+| `node-cli` | ESM CLI + `node --test` | `python-cli` | package + argparse + pytest |
+| `node-ts` | strict TypeScript service | `fastapi` | FastAPI + TestClient + tasks |
+| `express-api` | Express REST + HTTP tests | `flask` | app factory + pytest + tasks |
+| `vite-react-ts` | Vite + React + TypeScript | `go-cli` | Go module + internal pkg + tests |
+| `next-ts` | Next.js App Router | `rust-cli` | Cargo binary + unit test |
+| `electron` | contextIsolated Electron app | `cpp-cmake` | C++20 CMake library + exe |
+| `vscode-ext` | TypeScript extension | `static-web` | HTML / CSS / vanilla JS |
+
+Options: name, description, author (from your profile), MIT licence, git init + first commit, install dependencies (Node stacks only, opt-in, `npm install`). The result panel shows the files written, git / install outcome, next steps and buttons to open the folder, VS Code, Git Workbench, Tasks or a terminal.
+
+### Tasks
+
+Discovery reads `package.json` scripts (manager detected from the lockfile), `Makefile` / `makefile` / `GNUmakefile`, `Cargo.toml` (build, run, test, check, clippy, fmt), `go.mod` (build, test, run, vet, fmt), compose files (up, ps, logs, restart, down) and `programerly.tasks.json`:
+
+```json
+{ "tasks": [ { "id": "dev", "label": "Dev server", "cmd": "python -m uvicorn app.main:app --reload" } ] }
+```
+
+Output streams line by line; one task runs at a time; **Stop** kills the whole process tree; a running task is re-attached when you reopen the workspace; tasks whose tool is not on PATH are shown disabled with a "needs X" hint.
+
+### Toolbox
+
+| Tool | What it does |
+| --- | --- |
+| JSON | Format (2/4 spaces), minify, sort keys, validate - reports line + column of the first syntax error |
+| Base64 | UTF-8 encode / decode, URL-safe option, refuses garbage |
+| URL | Encode / decode a component or a full URI |
+| Hash | SHA-256, SHA-512, SHA-1, MD5, SHA3-256, SHA3-512 - hex or base64 |
+| UUID & tokens | UUID v4 (batch, uppercase) or cryptographically random Base64URL tokens |
+| JWT | Header, payload, `exp`/`iat`/`nbf` verdicts - signature **not** verified, stated clearly |
+| Timestamp | Epoch seconds / ms, ISO 8601, UTC, local, date, time, relative |
+| Case | camel, pascal, snake, kebab, constant, dot, title, sentence, lower, upper |
+| Diff | Line-level LCS diff with `+` / `-` counts (up to 2000 lines per side) |
+| Regex | Matches, groups and named groups; runs in a worker thread with a 750 ms timeout |
+| Colour | Hex -> RGB / HSL / luminance, WCAG AA / AAA contrast verdicts |
+
+### Command palette
+
+**Ctrl/Cmd+P** (or Ctrl/Cmd+Shift+P) opens the palette: every workspace plus actions (New project, Open Git Workbench, Run a project task, Open Toolbox, Open the dev folder, Check for updates, Ask AEDi). Arrow keys move, Enter opens, Esc closes. **Ctrl/Cmd+K** keeps its original job - focusing the ask box.
 
 ---
 
@@ -1346,6 +1418,8 @@ npm run start:min      # start straight into the tray
 npm run validate       # catalog
 npm run lint:syntax    # parse every shipped source file
 npm run check:programs # bundled-utilities manifest (+ payload folder if present)
+npm test               # 3.9 + engine + predict + toolkit unit tests (git, forge, tasks, toolbox)
+node scripts/ui-check-400.js  # real Electron drive-through of the 4.0 toolkit (needs npm install)
 npm run dist:win       # -> dist/ProGramerly-Setup-*.exe   (on Windows)
 npm run dist:mac       # -> dist/ProGramerly-*.dmg         (on macOS)
 npm run dist:linux     # -> dist/*.AppImage, .deb, .rpm    (on Linux)
