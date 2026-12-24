@@ -29,6 +29,12 @@ electronFuses:
   enableNodeOptionsEnvironmentVariable: false
   enableNodeCliInspectArguments: false
   onlyLoadAppFromAsar: true
+  # Flipping fuses rewrites the Electron Framework binary, which invalidates
+  # the ad-hoc signature our afterPack hook applies when no Developer ID is
+  # configured. On Apple Silicon that refuses to launch. Let @electron/fuses
+  # re-apply the ad-hoc signature after the flip (with a real certificate
+  # electron-builder signs right afterwards anyway).
+  resetAdHocDarwinSignature: true
 
 # ------------------------------------------------------------------ Windows
 win:
