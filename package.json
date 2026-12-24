@@ -35,7 +35,7 @@
     "install:mac": "bash scripts/install-mac.sh"
   },
   "devDependencies": {
-    "electron": "^33.2.0",
+    "electron": "^42.11.16",
     "electron-builder": "^25.1.8",
     "playwright-core": "^1.49.1"
   },
