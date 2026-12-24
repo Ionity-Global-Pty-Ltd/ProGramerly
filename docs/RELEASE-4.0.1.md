@@ -26,8 +26,13 @@ that now governs the project is in [`../SECURITY.md`](../SECURITY.md).
 - **Dependabot** config added for npm and GitHub Actions (weekly, grouped
   Electron toolchain and Actions updates). Dependabot alerts and automated
   security updates were enabled on the repository.
-- **CodeQL** workflow added for JavaScript/TypeScript (`security-extended`
-  queries) on push, pull request and a weekly schedule.
+- **CodeQL** analysis relies on the repository's CodeQL default setup
+  (extended query suite for JavaScript/TypeScript and Actions, weekly plus
+  push/PR); the merge added no duplicate workflow that would conflict with it.
+- **Electron 45 binary install**: Electron 45 no longer downloads its runtime
+  from the package's own postinstall. `scripts/install-electron.js` is wired
+  as the project `postinstall` and as a CI step after `npm ci`, so
+  `npm install` and every runner still end up with a runnable Electron.
 
 ## GitHub Actions hardening
 

@@ -83,9 +83,13 @@ process behind validated, named IPC calls.
   loaded only from the ASAR archive.
 - **GitHub Actions**: top-level `contents: read`; only the release job may
   write repository contents; every action is pinned to a full commit SHA;
-  checkouts do not persist credentials.
+  checkouts do not persist credentials. The Electron runtime binary is fetched
+  explicitly after `npm ci` (`scripts/install-electron.js`, also wired as the
+  project `postinstall`) because Electron 45 no longer downloads it from its
+  own package postinstall.
 - **Repository hardening**: Dependabot alerts and security updates, secret
-  scanning, push protection and CodeQL analysis are enabled.
+  scanning, push protection and CodeQL default setup (extended queries for
+  JavaScript/TypeScript and Actions) are enabled on the repository.
 
 ### Platform honesty
 

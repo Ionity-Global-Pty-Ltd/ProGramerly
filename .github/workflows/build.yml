@@ -73,6 +73,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci || npm install
+      - name: Ensure the Electron binary is installed
+        run: node scripts/install-electron.js
       - name: Install a display
         run: sudo apt-get update && sudo apt-get install -y xvfb imagemagick libnss3 libatk-bridge2.0-0 libgtk-3-0 libasound2t64
       - name: Boot the app and prove it stays up
@@ -119,6 +121,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci || npm install
+      - name: Ensure the Electron binary is installed
+        run: node scripts/install-electron.js
       - run: node scripts/test-engine.js
       # The Ionity tools (~495 MB, three files over GitHub's 100 MB per-file
       # limit) are integrated capabilities of ProGramerly, not separate
@@ -221,6 +225,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci || npm install
+      - name: Ensure the Electron binary is installed
+        run: node scripts/install-electron.js
       # Runner, askpass and MCP tests on a real Mac: process groups, no-TTY
       # sudo routing and the socket helper are exercised on macOS itself.
       - run: node scripts/test-engine.js
@@ -329,6 +335,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci || npm install
+      - name: Ensure the Electron binary is installed
+        run: node scripts/install-electron.js
       # electron-builder shells out to rpmbuild for the .rpm target and to
       # dpkg/fakeroot for the .deb; neither ships on the runner image.
       - name: Install packaging tools

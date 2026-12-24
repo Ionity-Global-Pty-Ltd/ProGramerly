@@ -17,6 +17,7 @@
     "url": "https://github.com/Ionity-Global-Pty-Ltd/ProGramerly.git"
   },
   "scripts": {
+    "postinstall": "node scripts/install-electron.js",
     "start": "electron .",
     "dry-run": "node scripts/dry-run.js",
     "validate": "node scripts/validate-catalog.js",
