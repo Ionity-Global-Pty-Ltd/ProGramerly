@@ -1,0 +1,31 @@
+version: 2
+# ProGramerly - dependency and Actions update policy
+# Antwerp Designs | Ionity (Pty) Ltd | AEDI - Policy 986 AED
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      electron-toolchain:
+        patterns:
+          - electron
+          - electron-builder
+          - playwright-core
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "chore(ci)"

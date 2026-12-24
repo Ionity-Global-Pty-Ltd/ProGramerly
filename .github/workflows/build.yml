@@ -17,15 +17,19 @@ on:
         default: ''
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
+      - name: Audit dependencies (high and critical fail the build)
+        run: node scripts/audit.js
       - run: node scripts/syntax-check.js
       - run: node scripts/validate-catalog.js
       - run: node scripts/check-programs.js
@@ -63,8 +67,10 @@ jobs:
     needs: validate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci || npm install
       - name: Install a display
@@ -88,7 +94,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/ui-check-370.js
           xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/ui-check-390.js
           xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/ui-check-400.js
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: smoke-screenshot
@@ -107,8 +113,10 @@ jobs:
     needs: [validate, smoke]
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci || npm install
       - run: node scripts/test-engine.js
@@ -195,7 +203,7 @@ jobs:
           $signed = Get-ChildItem dist -Filter *.exe -File | ForEach-Object { $sig = Get-AuthenticodeSignature $_.FullName; "{0,-45} {1}" -f $_.Name, $sig.Status }
           Write-Host "Authenticode status:"; $signed | Write-Host
           Get-ChildItem dist -File | Format-Table Name, Length -AutoSize | Out-String | Write-Host
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ProGramerly-windows
           path: |
@@ -207,8 +215,10 @@ jobs:
     needs: [validate, smoke]
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci || npm install
       # Runner, askpass and MCP tests on a real Mac: process groups, no-TTY
@@ -301,7 +311,7 @@ jobs:
             if kill -0 $pid 2>/dev/null; then echo "$z: running after 12 s - ok"; kill $pid || true
             else echo "::error::$z exited during launch"; cat "$d/run.log"; exit 1; fi
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ProGramerly-macos
           path: |
@@ -313,8 +323,10 @@ jobs:
     needs: [validate, smoke]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm }
       - run: npm ci || npm install
       # electron-builder shells out to rpmbuild for the .rpm target and to
@@ -323,7 +335,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y rpm fakeroot dpkg
       - name: Build Linux installers
         run: npx electron-builder --linux --publish never
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ProGramerly-linux
           path: |
@@ -336,11 +348,13 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
     needs: [windows, macos, linux]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       # Only the three platform artifacts. Without the pattern this also pulls
       # down smoke-screenshot (app.log + screenshot.png) and ships those as
       # release downloads, which is how they ended up attached to v2.2.1.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: artifacts
           pattern: ProGramerly-*
@@ -353,7 +367,7 @@ jobs:
             -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \) \
             -exec sha256sum {} + | sed 's#\./[^ ]*/#*#' > SHA256.txt
           cat SHA256.txt
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
           # artifacts/**/* already matches artifacts/SHA256.txt. Listing it a

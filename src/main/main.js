@@ -10,11 +10,20 @@
  */
 
 const {
-  app, BrowserWindow, ipcMain, shell, dialog, Menu, Notification, powerMonitor,
+  app, BrowserWindow, ipcMain, shell, dialog, Menu, Notification, powerMonitor, session,
 } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
+const { pathToFileURL } = require('node:url');
+
+// Every renderer (intro window here, main window in createWindow, HUD in
+// tray.js) sets sandbox: true + contextIsolation: true + nodeIntegration:
+// false on its own webPreferences. The preload bridge only uses contextBridge
+// and ipcRenderer, which sandboxed preloads support. (app.enableSandbox() is
+// deliberately not called process-wide: on Electron 45 it crashes the process
+// when a debugger attaches, e.g. under Playwright, and per-window sandbox is
+// already on for every BrowserWindow.)
 
 const engine = require('./installer/engine');
 const { run, hydratePath, setSessionEnv, killAll } = require('./installer/runner');
@@ -61,6 +70,57 @@ const IS_WIN = process.platform === 'win32';
 const IS_MAC = process.platform === 'darwin';
 const CATALOG_PATH = path.join(__dirname, 'catalog', 'catalog.json');
 const LINKS_PATH = path.join(__dirname, 'data', 'links.json');
+
+/* --------------------------------------------------------- security helpers -- */
+/* One place for the checks the renderer-facing IPC handlers share. The
+   window is assumed to be compromised: it is sandboxed, navigation is
+   blocked, CSP is locked down, and every path or URL that reaches the OS is
+   re-validated here. */
+const RENDERER_DIR = path.join(__dirname, '..', 'renderer');
+const RENDERER_URL_PREFIX = pathToFileURL(`${RENDERER_DIR}${path.sep}`).href;
+
+// Executables, scripts and OS shortcut types are never handed to shell.openPath.
+const RISKY_OPEN = /\.(exe|bat|cmd|com|ps1|psm1|psd1|vbs|vbe|wsf|wsh|jse?|mjs|cjs|msi|msp|mst|lnk|scr|pif|hta|cpl|msc|scf|reg|desktop|sh|bash|zsh|command|appimage|run|jar|py|pyw|pl|rb|php|url)$/i;
+
+function isRiskyOpenPath(abs, isDir) {
+  return RISKY_OPEN.test(String(abs || '')) || Boolean(isDir && /\.app$/i.test(String(abs || '')));
+}
+
+/** True when `p` resolves inside `root` (symlinks and Windows 8.3 names included). */
+function underRoot(root, p) {
+  if (typeof p !== 'string' || !p.trim()) return false;
+  try {
+    const base = fs.realpathSync.native(root);
+    const abs = path.resolve(p);
+    const tail = [];
+    let probe = abs;
+    while (!fs.existsSync(probe) && path.dirname(probe) !== probe) { tail.unshift(path.basename(probe)); probe = path.dirname(probe); }
+    const real = path.join(fs.realpathSync.native(probe), ...tail);
+    const rel = path.relative(base, real);
+    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+  } catch { return false; }
+}
+
+function underDevRoot(p) {
+  return underRoot(settings.get('devRoot') || devRoot(), p);
+}
+
+function envDirAllowed(dir) {
+  return underDevRoot(dir) || underRoot(path.join(os.homedir(), '.virtualenvs'), dir);
+}
+
+/** Only plain https URLs without embedded credentials may be handed to the browser. */
+function safeExternalUrl(url) {
+  try {
+    const u = new URL(String(url));
+    if (u.protocol !== 'https:' || u.username || u.password) return null;
+    return u.href;
+  } catch { return null; }
+}
+
+function safeTempFileName(name) {
+  return String(name || '').replace(/[^\w.\-]+/g, '_').replace(/^\.+/, '').slice(-120) || 'download';
+}
 
 const START_MINIMISED = process.argv.includes('--minimised') || process.argv.includes('--hidden');
 
@@ -227,7 +287,9 @@ function showIntro() {
         preload: path.join(__dirname, 'preload.js'),
         contextIsolation: true,
         nodeIntegration: false,
-        sandbox: false,
+        sandbox: true,
+        webSecurity: true,
+        allowRunningInsecureContent: false,
       },
     });
     intro.loadFile(path.join(__dirname, '..', 'renderer', 'intro.html'));
@@ -266,7 +328,11 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      webviewTag: false,
+      navigateOnDragDrop: false,
     },
   });
 
@@ -274,8 +340,10 @@ function createWindow() {
   win.once('ready-to-show', revealWindow);
 
   win.webContents.setWindowOpenHandler(({ url }) => {
-    // Web links only: never hand file:, smb: or custom schemes to the OS.
-    if (/^https?:\/\//i.test(String(url))) shell.openExternal(url);
+    // https links only, without credentials: never hand file:, smb:, javascript:
+    // or custom schemes to the OS.
+    const safe = safeExternalUrl(url);
+    if (safe) shell.openExternal(safe);
     return { action: 'deny' };
   });
 
@@ -472,8 +540,11 @@ ipcMain.handle('app:openLog', () => {
   return logFile;
 });
 
-ipcMain.handle('app:openExternal', (_e, url) => {
-  if (/^https:\/\//.test(url)) shell.openExternal(url);
+ipcMain.handle('app:openExternal', async (_e, url) => {
+  const safe = safeExternalUrl(url);
+  if (!safe) return { ok: false, error: 'only https links are opened' };
+  await shell.openExternal(safe);
+  return { ok: true };
 });
 
 ipcMain.handle('app:openDevRoot', () => {
@@ -490,9 +561,7 @@ ipcMain.handle('app:openPath', async (_e, p) => {
   const abs = path.resolve(p);
   let isDir = false;
   try { isDir = fs.statSync(abs).isDirectory(); } catch { return { ok: false, error: 'not found' }; }
-  const exec = /\.(exe|bat|cmd|com|ps1|psm1|vbs|vbe|wsf|jse?|msi|msp|lnk|scr|pif|hta|cpl|reg|desktop|sh|command|appimage|run|jar)$/i.test(abs)
-    || (isDir && /\.app$/i.test(abs));
-  if (exec) return { ok: false, error: 'refused: executables are never opened from here' };
+  if (isRiskyOpenPath(abs, isDir)) return { ok: false, error: 'refused: executables and scripts are never opened from here' };
   const err = await shell.openPath(abs);
   return err ? { ok: false, error: err } : { ok: true, path: abs };
 });
@@ -813,6 +882,7 @@ ipcMain.handle('dome:report', async () => {
 
 ipcMain.handle('ocr:engines', () => ocr.engines());
 
+let lastOcrPick = '';
 ipcMain.handle('ocr:pick', async () => {
   const res = await dialog.showOpenDialog(win, {
     title: 'Read a page',
@@ -824,10 +894,15 @@ ipcMain.handle('ocr:pick', async () => {
   });
   if (res.canceled || !res.filePaths.length) return { ok: false, cancelled: true };
   const file = res.filePaths[0];
+  lastOcrPick = path.resolve(file);
   return { ok: true, file, name: path.basename(file), bytes: fs.statSync(file).size };
 });
 
 ipcMain.handle('ocr:read', async (_e, req = {}) => {
+  // Only the file the operator picked in the native dialog this session can be read.
+  if (!req || typeof req.filePath !== 'string' || !lastOcrPick || path.resolve(req.filePath) !== lastOcrPick) {
+    return { ok: false, error: 'Pick a page with the native file dialog first.' };
+  }
   const id = ++chatSeq;
   emit('ocr:token', { id, start: true, engineId: req.engineId || null, file: req.filePath || '' });
   const res = await ocr.read(req, (token) => emit('ocr:token', { id, token }));
@@ -907,16 +982,20 @@ ipcMain.handle('env:create', async (_e, spec) => {
   dome.invalidate('ds:python');
   return r;
 });
-ipcMain.handle('env:packages', (_e, dir) => envs.packages(dir));
-ipcMain.handle('env:install', (_e, { dir, packages }) => envs.install(dir, packages, envLog));
-ipcMain.handle('env:freeze', (_e, dir) => envs.freeze(dir, envLog));
-ipcMain.handle('env:compose', (_e, { dir, action }) => envs.compose(dir, action, envLog));
+const ENV_OUTSIDE = { ok: false, error: 'that folder is outside the folders ProGramerly manages (the dev root or ~/.virtualenvs)' };
+ipcMain.handle('env:packages', (_e, dir) => (envDirAllowed(dir) ? envs.packages(dir) : ENV_OUTSIDE));
+ipcMain.handle('env:install', (_e, { dir, packages } = {}) => (envDirAllowed(dir) ? envs.install(dir, packages, envLog) : ENV_OUTSIDE));
+ipcMain.handle('env:freeze', (_e, dir) => (envDirAllowed(dir) ? envs.freeze(dir, envLog) : ENV_OUTSIDE));
+ipcMain.handle('env:compose', (_e, { dir, action } = {}) => (envDirAllowed(dir) ? envs.compose(dir, action, envLog) : ENV_OUTSIDE));
 ipcMain.handle('env:remove', async (_e, entry) => {
   const r = await envs.remove(entry, envLog);
   dome.invalidate('ds:python');
   return r;
 });
 ipcMain.handle('env:terminal', (_e, dir) => {
+  let isDir = false;
+  try { isDir = typeof dir === 'string' && fs.statSync(path.resolve(dir)).isDirectory(); } catch { isDir = false; }
+  if (!isDir) return { ok: false, error: 'not a folder' };
   const list = terminals.list();
   const first = (Array.isArray(list) ? list : (list && list.terminals) || []).find((t) => t.available);
   if (!first) return { ok: false, error: 'no shell found on this machine' };
@@ -1014,9 +1093,15 @@ function projLog(text, level) {
   emit('proj:log', { text, level, ts: Date.now() });
 }
 ipcMain.handle('proj:scan', () => projects.scan(settings.get('devRoot') || devRoot()));
-ipcMain.handle('proj:fetch', (_e, dir) => projects.fetch(dir, projLog));
+ipcMain.handle('proj:fetch', (_e, dir) => {
+  if (!underDevRoot(dir)) return { ok: false, error: 'that folder is outside the development root ProGramerly manages' };
+  return projects.fetch(dir, projLog);
+});
 ipcMain.handle('proj:fetchAll', () => projects.fetchAll(settings.get('devRoot') || devRoot(), projLog));
-ipcMain.handle('proj:openEditor', (_e, dir) => projects.openInEditor(dir));
+ipcMain.handle('proj:openEditor', (_e, dir) => {
+  if (!underDevRoot(dir)) return { ok: false, error: 'that folder is outside the development root ProGramerly manages' };
+  return projects.openInEditor(dir);
+});
 
 /* --- Git Workbench (4.0) -------------------------------------------------- */
 /* Every operation resolves the repository itself inside the service: the
@@ -1308,11 +1393,14 @@ ipcMain.handle('cloud:saveTemp', async (_e, payload) => {
   try {
     const { name, base64 } = payload || {};
     if (!name || !base64) return { ok: false, error: 'name and base64 are required' };
-    const safe = String(name).replace(/[^\w.\-]+/g, '_').slice(-120) || 'download';
+    const safe = safeTempFileName(name);
+    if (isRiskyOpenPath(safe, false)) return { ok: false, error: 'refused: executables and scripts are never written to the download temp folder' };
     const dir = path.join(app.getPath('temp'), 'programerly-files');
     fs.mkdirSync(dir, { recursive: true });
-    const dest = path.join(dir, safe);
-    fs.writeFileSync(dest, Buffer.from(base64, 'base64'));
+    const dest = path.resolve(dir, safe);
+    const rel = path.relative(path.resolve(dir), dest);
+    if (rel.startsWith('..') || path.isAbsolute(rel)) return { ok: false, error: 'refused: invalid file name' };
+    fs.writeFileSync(dest, Buffer.from(String(base64), 'base64'));
     return { ok: true, path: dest };
   } catch (e) {
     return { ok: false, error: e.message };
@@ -1322,11 +1410,16 @@ ipcMain.handle('cloud:openExternalFile', async (_e, payload) => {
   try {
     const { name, base64 } = payload || {};
     if (!name || !base64) return { ok: false, error: 'name and base64 are required' };
-    const safe = String(name).replace(/[^\w.\-]+/g, '_').slice(-120) || 'download';
+    const safe = safeTempFileName(name);
+    // Same rule as app:openPath - a download is opened by the OS only when it
+    // is a document, never when it is an executable, script or shortcut.
+    if (isRiskyOpenPath(safe, false)) return { ok: false, error: 'refused: executables and scripts are never opened from here' };
     const dir = path.join(app.getPath('temp'), 'programerly-files');
     fs.mkdirSync(dir, { recursive: true });
-    const dest = path.join(dir, safe);
-    fs.writeFileSync(dest, Buffer.from(base64, 'base64'));
+    const dest = path.resolve(dir, safe);
+    const rel = path.relative(path.resolve(dir), dest);
+    if (rel.startsWith('..') || path.isAbsolute(rel)) return { ok: false, error: 'refused: invalid file name' };
+    fs.writeFileSync(dest, Buffer.from(String(base64), 'base64'));
     const err = await shell.openPath(dest);
     if (err) return { ok: false, error: err, path: dest };
     return { ok: true, path: dest };
@@ -1558,6 +1651,21 @@ function macMenuTemplate() {
 }
 
 /* ---------------------------------------------------------------- lifecycle -- */
+/* Every web contents in this process - main window, intro, HUD - gets the same
+   rules: no webviews, no child windows, no navigation away from the bundled
+   renderer, and any https link request is handed to the system browser. */
+app.on('web-contents-created', (_event, contents) => {
+  contents.on('will-attach-webview', (event) => { event.preventDefault(); });
+  contents.setWindowOpenHandler(({ url }) => {
+    const safe = safeExternalUrl(url);
+    if (safe) shell.openExternal(safe);
+    return { action: 'deny' };
+  });
+  contents.on('will-navigate', (event, url) => {
+    if (!String(url || '').startsWith(RENDERER_URL_PREFIX)) event.preventDefault();
+  });
+});
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
@@ -1566,6 +1674,20 @@ if (!gotLock) {
 
   app.whenReady().then(async () => {
     openLog();
+
+    // The renderer needs no camera, microphone, geolocation, notifications,
+    // MIDI, serial, USB or clipboard-read permission. Deny every web request
+    // and every permission check up front; the OS integration the app does
+    // use lives in the main process, not in the window.
+    try {
+      const ses = session.defaultSession;
+      ses.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
+      ses.setPermissionCheckHandler(() => false);
+      if (typeof ses.setDevicePermissionHandler === 'function') ses.setDevicePermissionHandler(() => false);
+      if (typeof ses.setBluetoothPairingHandler === 'function') ses.setBluetoothPairingHandler((_details, callback) => callback({ confirmed: false }));
+    } catch (err) {
+      logLine(`permission hardening unavailable: ${err.message}`, 'warn');
+    }
 
     // One prompt, at the very start, before a window is ever drawn. Everything
     // the installer does afterwards runs silently underneath it.

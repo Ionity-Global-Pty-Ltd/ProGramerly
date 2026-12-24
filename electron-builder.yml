@@ -18,6 +18,18 @@ files:
   - package.json
   - "!**/*.map"
 
+# Electron fuses baked into every packaged binary by electron-builder:
+#   - the app binary is not a general Node.js runtime (runAsNode off)
+#   - NODE_OPTIONS and CLI inspector flags are ignored
+#   - the cookie store is encrypted with the OS key
+#   - only the packaged ASAR archive is loaded as the app
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+
 # ------------------------------------------------------------------ Windows
 win:
   icon: build/icon.ico

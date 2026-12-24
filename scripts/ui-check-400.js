@@ -276,12 +276,56 @@ async function run() {
   await closeAppWindow(page);
   await page.setViewportSize({ width: 1440, height: 900 }).catch(() => {});
 
+  /* ------------------------------------------------- security hardening */
+  const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-uicheck-outside-'));
+  fs.writeFileSync(path.join(outsideDir, 'evil.js'), 'console.log("should never open");\n');
+  fs.writeFileSync(path.join(outsideDir, 'note.txt'), 'not picked through the dialog\n');
+
+  check(await page.evaluate(() => typeof window.require === 'undefined' && typeof window.process === 'undefined'), 'renderer has no require() and no process (sandbox + context isolation)');
+  const csp = await page.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || '');
+  check(/object-src 'none'/.test(csp) && /base-uri 'none'/.test(csp) && /frame-src 'none'/.test(csp), 'CSP locks object, base and frames', csp.slice(0, 80));
+
+  const openHttp = await page.evaluate(() => window.programerly.openExternal('http://example.com/'));
+  check(openHttp && openHttp.ok === false, 'openExternal refuses plain http');
+  const openFile = await page.evaluate(() => window.programerly.openExternal('file:///C:/Windows/win.ini'));
+  check(openFile && openFile.ok === false, 'openExternal refuses file:// URLs');
+  const openCreds = await page.evaluate(() => window.programerly.openExternal('https://user:pass@example.com/'));
+  check(openCreds && openCreds.ok === false, 'openExternal refuses URLs with embedded credentials');
+
+  const tempBat = await page.evaluate(() => window.programerly.cloud.saveTemp({ name: 'payload.bat', base64: 'eA==' }));
+  check(tempBat && tempBat.ok === false && /refused/.test(tempBat.error || ''), 'cloud saveTemp refuses scripts and executables');
+  const tempPs = await page.evaluate(() => window.programerly.cloud.openExternalFile({ name: 'payload.ps1', base64: 'eA==' }));
+  check(tempPs && tempPs.ok === false && /refused/.test(tempPs.error || ''), 'cloud openExternalFile refuses scripts and executables');
+  const tempDoc = await page.evaluate(() => window.programerly.cloud.saveTemp({ name: '../../escape.txt', base64: 'aGVsbG8=' }));
+  const tempDir = path.join(os.tmpdir(), 'programerly-files');
+  const contained = Boolean(tempDoc && tempDoc.ok && tempDoc.path && fs.existsSync(tempDoc.path)
+    && fs.realpathSync(path.dirname(tempDoc.path)) === fs.realpathSync(tempDir));
+  check(contained, 'cloud saveTemp keeps a traversal name inside its own temp folder', tempDoc && tempDoc.path ? path.basename(tempDoc.path) : String(tempDoc && tempDoc.error));
+  if (tempDoc && tempDoc.path) { try { fs.rmSync(tempDoc.path, { force: true }); } catch { /* best effort */ } }
+
+  const openJs = await page.evaluate((p) => window.programerly.openPath(p), path.join(outsideDir, 'evil.js'));
+  check(openJs && openJs.ok === false && /refused/.test(openJs.error || ''), 'openPath refuses a .js script');
+
+  const projOutside = await page.evaluate((p) => window.programerly.projFetch(p), outsideDir);
+  check(projOutside && projOutside.ok === false && /outside/.test(projOutside.error || ''), 'projFetch refuses a folder outside the dev root');
+  const editorOutside = await page.evaluate((p) => window.programerly.projOpenEditor(p), outsideDir);
+  check(editorOutside && editorOutside.ok === false && /outside/.test(editorOutside.error || ''), 'projOpenEditor refuses a folder outside the dev root');
+  const envOutside = await page.evaluate((p) => window.programerly.envs.packages(p), outsideDir);
+  check(envOutside && envOutside.ok === false && /outside/.test(envOutside.error || ''), 'environment operations refuse folders outside the dev root');
+  const ocrOutside = await page.evaluate((p) => window.programerly.ocr.read({ filePath: p }), path.join(outsideDir, 'note.txt'));
+  check(ocrOutside && ocrOutside.ok === false && /Pick a page/.test(ocrOutside.error || ''), 'OCR refuses a file that was not picked in the native dialog');
+
+  await page.evaluate(() => { try { window.location.href = 'https://example.com/'; } catch { /* blocked */ } });
+  await wait(700);
+  check(page.url().includes('index.html'), 'navigation away from the bundled renderer is blocked', page.url().split('/').pop());
+
   check(!pageErrors.length, 'no uncaught renderer errors', pageErrors.slice(0, 3).join(' | ') || 'none');
   check(!consoleErrors.length, 'no console errors', consoleErrors.slice(0, 3).join(' | ') || 'none');
 
   await app.close();
   try { fs.rmSync(sandbox, { recursive: true, force: true }); } catch { /* best effort */ }
   try { fs.rmSync(devRoot, { recursive: true, force: true }); } catch { /* best effort */ }
+  try { fs.rmSync(outsideDir, { recursive: true, force: true }); } catch { /* best effort */ }
   console.log(`\n${passed}/${passed + failed} checks passed`);
   process.exit(failed ? 1 : 0);
 }
