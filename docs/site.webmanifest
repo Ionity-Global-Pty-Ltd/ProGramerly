@@ -1,0 +1,28 @@
+{
+  "name": "ProGramerly by Ionity Global",
+  "short_name": "ProGramerly",
+  "description": "Free developer toolkit for Windows, macOS and Linux: Git Workbench, Forge, Tasks, Toolbox and optional local AI.",
+  "id": "/",
+  "start_url": "/?utm_source=homescreen",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1218",
+  "theme_color": "#0b1218",
+  "lang": "en-ZA",
+  "dir": "ltr",
+  "categories": ["developer", "productivity", "utilities"],
+  "icons": [
+    { "src": "assets/icons/icon-120.png", "sizes": "120x120", "type": "image/png" },
+    { "src": "assets/icons/icon-152.png", "sizes": "152x152", "type": "image/png" },
+    { "src": "assets/icons/icon-167.png", "sizes": "167x167", "type": "image/png" },
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Downloads", "short_name": "Download", "url": "/#downloads", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Git Workbench", "short_name": "Git", "url": "/#suite", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Ask Neumathway", "short_name": "Ask", "url": "/#neumathway", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

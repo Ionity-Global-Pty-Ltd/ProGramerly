@@ -1,0 +1,31 @@
+{
+  "name": "ProGramerly",
+  "version": "4.0.1",
+  "description": "ProGramerly product facts and site agents for Ionity Global (Pty) Ltd.",
+  "owner": "Ionity Global (Pty) Ltd",
+  "website": "https://www.ionity.co.za/",
+  "documentation": "https://ionity.digital/llms.txt",
+  "contact": "ai@ionity.today",
+  "hub": {
+    "name": "Ionity MCP Hub",
+    "schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+    "version": "1.1.0",
+    "manifest": "https://mcp.ionity.co.za/.well-known/mcp.json",
+    "health": "https://mcp.ionity.co.za/health",
+    "docs": "https://mcp.ionity.co.za/",
+    "transport": "streamable-http",
+    "auth": "Authorization: Bearer <Firebase ID token | mpk_ API key | OAuth 2.1>",
+    "endpoints": {
+      "pdfpilot": "https://mcp.ionity.co.za/pdfpilot/mcp",
+      "seo": "https://mcp.ionity.co.za/seo/mcp",
+      "scope": "https://mcp.ionity.co.za/scope/mcp"
+    },
+    "publicTools": ["initialize", "ping", "tools/list", "pdfpilot_info", "pdfpilot_sign_token_qr", "pdfpilot_site_audit"],
+    "firebaseProjects": ["ionity-taxpilot", "scope-ionity", "ionity-seopilot"]
+  },
+  "site": {
+    "search": "Static Neumathway index embedded in the page (no model call)",
+    "llms": "https://ionity.digital/llms.txt",
+    "sitemap": "https://ionity.digital/sitemap.xml"
+  }
+}

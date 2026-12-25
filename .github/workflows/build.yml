@@ -37,6 +37,7 @@ jobs:
       - run: node scripts/test-390.js
       - run: node scripts/test-engine.js
       - run: node scripts/test-toolkit.js
+      - run: node scripts/test-neumathway.js
       - run: node scripts/dry-run.js full win
       - run: node scripts/dry-run.js full mac
       - run: node scripts/dry-run.js ai win
@@ -96,6 +97,10 @@ jobs:
           xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/ui-check-370.js
           xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/ui-check-390.js
           xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/ui-check-400.js
+      - name: Website smoke and visual fit across phones, tablets and desktops
+        env:
+          CI: '1'
+        run: node scripts/visual-check.js
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -109,6 +114,8 @@ jobs:
             docs/archive/claude-outputs/ui-check-360.json
             docs/screenshots/3.9.0/*.png
             docs/screenshots/4.0.0/*.png
+            docs/screenshots/site/*.png
+            docs/screenshots/site/visual-report.json
           if-no-files-found: warn
 
   windows:

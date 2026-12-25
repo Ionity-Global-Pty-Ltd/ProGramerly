@@ -32,8 +32,14 @@
     "check:ui": "node scripts/ui-check-350.js && node scripts/ui-check-360.js && node scripts/ui-check-370.js && node scripts/ui-check-390.js && node scripts/ui-check-400.js",
     "test:predict": "node scripts/test-predict.js",
     "test:toolkit": "node scripts/test-toolkit.js",
+    "test:neumathway": "node scripts/test-neumathway.js",
+    "site:rag": "node scripts/build-neumathway.js",
+    "site:ask": "node scripts/site-cli.js rag ask",
+    "site:assets": "node scripts/site-cli.js assets",
+    "site:visual": "node scripts/visual-check.js",
+    "site:verify": "node scripts/site-cli.js verify",
     "audit:high": "node scripts/audit.js",
-    "test": "node scripts/test-390.js && node scripts/test-engine.js && node scripts/test-predict.js && node scripts/test-toolkit.js",
+    "test": "node scripts/test-390.js && node scripts/test-engine.js && node scripts/test-predict.js && node scripts/test-toolkit.js && node scripts/test-neumathway.js",
     "install:mac": "bash scripts/install-mac.sh"
   },
   "devDependencies": {

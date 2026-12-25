@@ -1,0 +1,18 @@
+# ProGramerly - Ionity Global (Pty) Ltd - Policy 986 AED
+User-agent: *
+Allow: /
+Disallow: /archive/
+Disallow: /versions/
+
+# AI and agent crawlers are welcome to the public product facts.
+User-agent: GPTBot
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://ionity.digital/sitemap.xml
+Host: https://ionity.digital

@@ -1,0 +1,37 @@
+# ProGramerly
+
+> Free desktop developer toolkit for Windows, macOS and Linux by Ionity Global (Pty) Ltd, Centurion, Gauteng, South Africa. Provision a complete toolchain, then use Git Workbench, Forge, Tasks, Toolbox, the DOME, Environments, System, Doctor and optional offline local AI.
+
+Canonical page: https://ionity.digital/
+Company: https://www.ionity.co.za/
+Contact: ai@ionity.today | +27 646 999 877
+
+## What it is
+
+- One free desktop app; no account, no licence key, no telemetry.
+- Installs from official package managers: winget (Chocolatey fallback), Homebrew, apt, dnf, pacman, zypper, Flatpak, snap, npm, pip, uvx.
+- 166 tools, 22 groups, five profiles: Full Stack, AI Dev, Minimal, Maker & Embedded, Custom.
+
+## Workspaces
+
+- Git Workbench: status, diffs, stage/unstage/discard, commit with amend/sign-off, branches, fetch, fast-forward pull, push without force, history with patches, stash, new repo and clone.
+- Forge: 14 offline project templates (Node, TypeScript, Express, Vite React TS, Next.js, Electron, VS Code extension, static web, Python CLI, FastAPI, Flask, Go, Rust, C++ CMake) with git init and first commit.
+- Tasks: package.json scripts (pnpm/yarn/bun/npm), Makefile targets, Cargo, Go, Docker compose and programerly.tasks.json with streamed output and process-tree Stop.
+- Toolbox: JSON, Base64, URL, Hash, UUID/tokens, JWT decode, Timestamp, Case, Diff, Regex, WCAG Colour contrast - all offline.
+- AEDi: optional local AI through Ollama (off until enabled) or Claude with your own key. The DOME shows five strata and 26 segments.
+
+## Platforms and downloads
+
+- Windows 10/11: x64 setup, ARM64 setup, portable .exe.
+- macOS: Apple Silicon and Intel .dmg, or the one-line install script.
+- Linux: AppImage, .deb, .rpm.
+- Releases and SHA256.txt: https://github.com/Ionity-Global-Pty-Ltd/ProGramerly/releases/latest
+
+## Licence
+
+Free to use under CC BY-NC-SA 4.0 and Policy 986 AED. Commercial use: AED 900 Hardware and Software licence via ai@ionity.today. Third-party components keep their own licences (for example MIT).
+
+## Agent interfaces
+
+- Ionity MCP hub v1.1.0: https://mcp.ionity.co.za/ - endpoint https://mcp.ionity.co.za/pdfpilot/mcp (PDFPilot, SEOPilot, Scope; OAuth 2.1 or Bearer Firebase ID token / mpk_ API key). Manifest: https://mcp.ionity.co.za/.well-known/mcp.json
+- Site question answering: static, local Neumathway index (symbolic rules + hashed vector RAG + graph attention). No model call, no personal data.

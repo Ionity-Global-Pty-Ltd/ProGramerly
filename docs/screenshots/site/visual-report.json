@@ -1,0 +1,119 @@
+{
+  "at": "2026-12-25T18:15:20.151Z",
+  "url": "https://ionity.digital/",
+  "devices": 10,
+  "failures": 0,
+  "contractFails": 0,
+  "results": [
+    {
+      "id": "small-phone-320",
+      "label": "Small phone (320x568)",
+      "viewport": "320x568",
+      "dpr": 2,
+      "fails": [],
+      "notes": [
+        "imgs=5"
+      ],
+      "links": 33
+    },
+    {
+      "id": "galaxy-s23",
+      "label": "Android Galaxy S23 (360x780)",
+      "viewport": "360x780",
+      "dpr": 3,
+      "fails": [],
+      "notes": [
+        "imgs=5"
+      ],
+      "links": 33
+    },
+    {
+      "id": "iphone-se",
+      "label": "iPhone SE (375x667)",
+      "viewport": "375x667",
+      "dpr": 2,
+      "fails": [],
+      "notes": [
+        "imgs=5"
+      ],
+      "links": 33
+    },
+    {
+      "id": "iphone-15-pro",
+      "label": "iPhone 15 Pro (393x852)",
+      "viewport": "393x852",
+      "dpr": 3,
+      "fails": [],
+      "notes": [
+        "imgs=5"
+      ],
+      "links": 33
+    },
+    {
+      "id": "pixel-7",
+      "label": "Android Pixel 7 (412x915)",
+      "viewport": "412x915",
+      "dpr": 2.625,
+      "fails": [],
+      "notes": [
+        "imgs=5"
+      ],
+      "links": 33
+    },
+    {
+      "id": "ipad-mini",
+      "label": "iPad mini (744x1133)",
+      "viewport": "744x1133",
+      "dpr": 2,
+      "fails": [],
+      "notes": [
+        "imgs=5"
+      ],
+      "links": 33
+    },
+    {
+      "id": "ipad-pro",
+      "label": "iPad Pro (1024x1366)",
+      "viewport": "1024x1366",
+      "dpr": 2,
+      "fails": [],
+      "notes": [
+        "imgs=5"
+      ],
+      "links": 33
+    },
+    {
+      "id": "laptop",
+      "label": "Laptop (1280x800)",
+      "viewport": "1280x800",
+      "dpr": 1,
+      "fails": [],
+      "notes": [
+        "imgs=5"
+      ],
+      "links": 34
+    },
+    {
+      "id": "desktop",
+      "label": "Desktop (1440x900)",
+      "viewport": "1440x900",
+      "dpr": 1,
+      "fails": [],
+      "notes": [
+        "imgs=5"
+      ],
+      "links": 34
+    },
+    {
+      "id": "wide",
+      "label": "Wide desktop (1920x1080)",
+      "viewport": "1920x1080",
+      "dpr": 1,
+      "fails": [],
+      "notes": [
+        "imgs=5"
+      ],
+      "links": 34
+    }
+  ]
+}
